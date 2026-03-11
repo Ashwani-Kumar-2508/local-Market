@@ -10,6 +10,7 @@ const statusSteps = [
     { key: 'placed', label: 'Order Placed', icon: CheckCircle, description: 'Your order has been received' },
     { key: 'processing', label: 'Processing', icon: Box, description: 'Shop is preparing your items' },
     { key: 'shipped', label: 'Shipped', icon: Truck, description: 'On its way to you' },
+    { key: 'out-for-delivery', label: 'Out for Delivery', icon: MapPin, description: 'Arriving very soon' },
     { key: 'delivered', label: 'Delivered', icon: HomeIcon, description: 'Enjoy your purchase!' },
 ];
 

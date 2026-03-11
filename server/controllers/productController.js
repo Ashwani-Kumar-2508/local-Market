@@ -37,7 +37,8 @@ const addProduct = async (req, res) => {
             price,
             category,
             stock,
-            image
+            image,
+            images: req.body.images || []
         });
 
         res.status(201).json(product);
@@ -84,4 +85,53 @@ const deleteProduct = async (req, res) => {
     }
 };
 
-module.exports = { getProductsByShop, addProduct, updateProduct, deleteProduct };
+// @desc    Search products with advanced filters
+// @route   GET /api/products/search
+// @access  Public
+const searchProducts = async (req, res) => {
+    try {
+        const { category, minPrice, maxPrice, rating, search } = req.query;
+        let query = {};
+
+        // Keyword search
+        if (search) {
+            query.name = { $regex: search, $options: 'i' };
+        }
+
+        // Category filter
+        if (category && category !== 'All') {
+            query.category = category;
+        }
+
+        // Price range filter
+        if (minPrice !== undefined || maxPrice !== undefined) {
+            query.price = {};
+            if (minPrice) query.price.$gte = Number(minPrice);
+            if (maxPrice) query.price.$lte = Number(maxPrice);
+        }
+
+        // We can't easily filter by "average rating" directly in MongoDB without aggregation because rating is in a separate Review collection.
+        // For simplicity, we just return products that match criteria. Ratings can be handled client-side or omitted if too complex for now.
+        
+        let products = await Product.find(query).populate('shop');
+        res.json(products);
+    } catch (error) {
+        res.status(500).json({ message: error.message });
+    }
+};
+
+// @desc    Get recommended products
+// @route   GET /api/products/recommended
+// @access  Public
+const getRecommendedProducts = async (req, res) => {
+    try {
+        // A simple recommendation: top recent products or random products
+        const products = await Product.aggregate([{ $sample: { size: 6 } }]);
+        const populated = await Product.populate(products, { path: 'shop' });
+        res.json(populated);
+    } catch (error) {
+        res.status(500).json({ message: error.message });
+    }
+};
+
+module.exports = { getProductsByShop, addProduct, updateProduct, deleteProduct, searchProducts, getRecommendedProducts };

@@ -11,8 +11,10 @@ import Dashboard from './pages/Dashboard';
 import AdminPanel from './pages/AdminPanel';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import { CartProvider } from './context/CartContext';
+import { WishlistProvider } from './context/WishlistContext';
 import { Toaster } from 'react-hot-toast';
 import 'bootstrap/dist/css/bootstrap.min.css';
+import Wishlist from './pages/Wishlist';
 
 // Protected Route Component
 const ProtectedRoute = ({ children, role }) => {
@@ -59,8 +61,9 @@ function App() {
     <Router>
       <AuthProvider>
         <CartProvider>
-          <div className="app-container">
-            <Toaster position="top-right" reverseOrder={false} />
+          <WishlistProvider>
+            <div className="app-container">
+              <Toaster position="top-right" reverseOrder={false} />
             <Navbar />
             <Routes>
               <Route path="/" element={<SmartHome />} />
@@ -83,6 +86,11 @@ function App() {
               <Route path="/orders" element={
                 <ProtectedRoute role="customer">
                   <Orders />
+                </ProtectedRoute>
+              } />
+              <Route path="/wishlist" element={
+                <ProtectedRoute role="customer">
+                  <Wishlist />
                 </ProtectedRoute>
               } />
 
@@ -108,7 +116,8 @@ function App() {
               {/* Catch all */}
               <Route path="*" element={<Navigate to="/" />} />
             </Routes>
-          </div>
+            </div>
+          </WishlistProvider>
         </CartProvider>
       </AuthProvider>
     </Router>

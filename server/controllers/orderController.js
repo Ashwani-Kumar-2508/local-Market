@@ -147,13 +147,15 @@ const updateOrderStatus = async (req, res) => {
         if (!order) return res.status(404).json({ message: 'Order not found' });
 
         order.orderStatus = req.body.status;
+        order.statusHistory.push({ status: req.body.status, timestamp: new Date() });
         const updatedOrder = await order.save();
 
-        // Send Email Notification if Shipped or Delivered
-        if (req.body.status === 'shipped' || req.body.status === 'delivered') {
-            const statusMessage = req.body.status === 'shipped' 
-                ? 'Your order has been shipped and is on its way!' 
-                : 'Your order has been delivered. Enjoy your purchase!';
+        // Send Email Notification if Shipped, Out for delivery, or Delivered
+        if (['shipped', 'out-for-delivery', 'delivered'].includes(req.body.status)) {
+            let statusMessage = 'Your order status has been updated.';
+            if (req.body.status === 'shipped') statusMessage = 'Your order has been shipped and is on its way!';
+            if (req.body.status === 'out-for-delivery') statusMessage = 'Your order is out for delivery!';
+            if (req.body.status === 'delivered') statusMessage = 'Your order has been delivered. Enjoy your purchase!';
 
             const emailHtml = `
                 <h2>Order Update from LocalShop Marketplace</h2>

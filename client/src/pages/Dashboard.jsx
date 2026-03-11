@@ -15,8 +15,10 @@ const Dashboard = () => {
     const [showModal, setShowModal] = useState(false);
     const [showShopModal, setShowShopModal] = useState(false);
     const [editingProduct, setEditingProduct] = useState(null);
+    const [imageFiles, setImageFiles] = useState([]);
+    const [uploadingImages, setUploadingImages] = useState(false);
 
-    const emptyProduct = { name: '', description: '', price: '', category: '', image: '', stock: 0 };
+    const emptyProduct = { name: '', description: '', price: '', category: '', image: '', images: [], stock: 0 };
     const [productForm, setProductForm] = useState(emptyProduct);
 
     const [newShop, setNewShop] = useState({
@@ -65,6 +67,7 @@ const Dashboard = () => {
     const openAddProduct = () => {
         setEditingProduct(null);
         setProductForm(emptyProduct);
+        setImageFiles([]);
         setShowModal(true);
     };
 
@@ -73,28 +76,53 @@ const Dashboard = () => {
         setProductForm({
             name: product.name, description: product.description,
             price: product.price, category: product.category,
-            image: product.image, stock: product.stock
+            image: product.image, images: product.images || [], stock: product.stock
         });
+        setImageFiles([]);
         setShowModal(true);
     };
 
     const handleSaveProduct = async (e) => {
         e.preventDefault();
         try {
+            setUploadingImages(true);
+            let uploadedUrls = productForm.images || [];
+
+            if (imageFiles.length > 0) {
+                const formData = new FormData();
+                Array.from(imageFiles).forEach(file => {
+                    formData.append('images', file);
+                });
+                
+                const uploadRes = await api.post('/upload', formData, {
+                    headers: { 'Content-Type': 'multipart/form-data' }
+                });
+                uploadedUrls = [...uploadedUrls, ...uploadRes.data.urls];
+            }
+
+            const completeForm = { 
+                ...productForm, 
+                images: uploadedUrls, 
+                image: uploadedUrls.length > 0 ? uploadedUrls[0] : productForm.image 
+            };
+
             if (editingProduct) {
-                await api.put(`/products/${editingProduct._id}`, productForm);
+                await api.put(`/products/${editingProduct._id}`, completeForm);
                 toast.success('Product updated!');
             } else {
-                await api.post('/products', { ...productForm, shop: shop._id });
+                await api.post('/products', { ...completeForm, shop: shop._id });
                 toast.success('Product added!');
             }
             setShowModal(false);
             setProductForm(emptyProduct);
+            setImageFiles([]);
             setEditingProduct(null);
             await fetchProducts(shop._id);
         } catch (error) {
             console.error('Product save failed', error);
             toast.error(error.response?.data?.message || 'Failed to save product');
+        } finally {
+            setUploadingImages(false);
         }
     };
 
@@ -229,15 +257,20 @@ const Dashboard = () => {
                             </Form.Group>
                         </Col>
                     </Row>
+                    <Form.Group className="mb-3">
+                        <Form.Label className="small fw-bold text-muted text-uppercase">Product Images (Upload)</Form.Label>
+                        <Form.Control type="file" multiple accept="image/*" className="bg-light border-0 py-2 rounded-3" onChange={(e) => setImageFiles(e.target.files)} />
+                        <Form.Text className="text-muted small">You can select up to 5 images.</Form.Text>
+                    </Form.Group>
                     <Form.Group className="mb-0">
-                        <Form.Label className="small fw-bold text-muted text-uppercase">Product Image URL</Form.Label>
-                        <Form.Control type="url" required placeholder="https://..." className="bg-light border-0 py-3 rounded-3" value={productForm.image} onChange={(e) => setProductForm({ ...productForm, image: e.target.value })} />
+                        <Form.Label className="small fw-bold text-muted text-uppercase">Or Main Image URL</Form.Label>
+                        <Form.Control type="url" placeholder="https://..." className="bg-light border-0 py-3 rounded-3" value={productForm.image} onChange={(e) => setProductForm({ ...productForm, image: e.target.value })} />
                     </Form.Group>
                 </Modal.Body>
                 <Modal.Footer className="border-0 px-4 pb-4 pt-0">
-                    <Button variant="light" className="rounded-pill px-4" onClick={() => setShowModal(false)}>Cancel</Button>
-                    <Button variant="primary" type="submit" className="rounded-pill px-5 py-2 fw-bold shadow-lg">
-                        {editingProduct ? 'Update Product' : 'Publish Product'}
+                    <Button variant="light" className="rounded-pill px-4" onClick={() => setShowModal(false)} disabled={uploadingImages}>Cancel</Button>
+                    <Button variant="primary" type="submit" className="rounded-pill px-5 py-2 fw-bold shadow-lg" disabled={uploadingImages}>
+                        {uploadingImages ? <Spinner size="sm" /> : editingProduct ? 'Update Product' : 'Publish Product'}
                     </Button>
                 </Modal.Footer>
             </Form>

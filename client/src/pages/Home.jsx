@@ -5,6 +5,8 @@ import { Search, MapPin, Store, Star, ArrowRight, Zap, ShoppingBag, Plus } from 
 import api from '../services/api';
 import { useAuth } from '../context/AuthContext';
 import toast from 'react-hot-toast';
+import ShopMap from '../components/ShopMap';
+import ProductsDiscovery from '../components/ProductsDiscovery';
 
 const Home = () => {
     const [shops, setShops] = useState([]);
@@ -274,6 +276,12 @@ const Home = () => {
                     )}
                 </Row>
             </Container>
+
+            {/* Shop Map Section */}
+            <ShopMap shops={filteredShops} userLocation={location} />
+
+            {/* Products Discovery Section */}
+            <ProductsDiscovery />
 
             {/* CTA Section */}
             <Container className="my-5">

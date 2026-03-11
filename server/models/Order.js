@@ -34,9 +34,13 @@ const orderSchema = new mongoose.Schema({
     },
     orderStatus: {
         type: String,
-        enum: ['placed', 'processing', 'shipped', 'delivered', 'cancelled'],
+        enum: ['placed', 'processing', 'shipped', 'out-for-delivery', 'delivered', 'cancelled'],
         default: 'placed'
     },
+    statusHistory: [{
+        status: { type: String },
+        timestamp: { type: Date, default: Date.now }
+    }],
     shippingAddress: {
         street: String,
         city: String,
@@ -45,5 +49,13 @@ const orderSchema = new mongoose.Schema({
     },
     paymentId: String
 }, { timestamps: true });
+
+// Assign initial status history on creation
+orderSchema.pre('save', function(next) {
+    if (this.isNew && (!this.statusHistory || this.statusHistory.length === 0)) {
+        this.statusHistory = [{ status: this.orderStatus, timestamp: new Date() }];
+    }
+    next();
+});
 
 module.exports = mongoose.model('Order', orderSchema);

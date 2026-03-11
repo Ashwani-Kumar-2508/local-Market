@@ -30,7 +30,10 @@ const productSchema = new mongoose.Schema({
     image: {
         type: String,
         default: 'https://via.placeholder.com/300x200?text=Product+Image'
-    }
+    },
+    images: [{
+        type: String
+    }]
 }, { timestamps: true });
 
 module.exports = mongoose.model('Product', productSchema);

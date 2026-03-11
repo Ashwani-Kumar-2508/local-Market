@@ -1,9 +1,10 @@
 import { useState, useEffect } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import { Container, Row, Col, Card, Button, Badge, Spinner, Breadcrumb } from 'react-bootstrap';
-import { ShoppingCart, MapPin, Tag, Star, ArrowLeft, ShieldCheck, Zap, Info } from 'lucide-react';
+import { ShoppingCart, MapPin, Tag, Star, ArrowLeft, ShieldCheck, Zap, Info, Heart } from 'lucide-react';
 import { useCart } from '../context/CartContext';
 import { useAuth } from '../context/AuthContext';
+import { useWishlist } from '../context/WishlistContext';
 import api from '../services/api';
 
 const ShopDetails = () => {
@@ -11,21 +12,25 @@ const ShopDetails = () => {
     const [shop, setShop] = useState(null);
     const [products, setProducts] = useState([]);
     const [reviewsData, setReviewsData] = useState({ reviews: [], avgRating: 0, numReviews: 0 });
+    const [recommended, setRecommended] = useState([]);
     const [loading, setLoading] = useState(true);
     const { addToCart } = useCart();
     const { userData } = useAuth();
+    const { addToWishlist, removeFromWishlist, isInWishlist } = useWishlist();
 
     useEffect(() => {
         const fetchData = async () => {
             try {
                 setLoading(true);
-                const [shopRes, productsRes, reviewsRes] = await Promise.all([
+                const [shopRes, productsRes, reviewsRes, recommendedRes] = await Promise.all([
                     api.get(`/shops/${id}`),
                     api.get(`/products/shop/${id}`),
-                    api.get(`/reviews/shop/${id}`)
+                    api.get(`/reviews/shop/${id}`),
+                    api.get('/products/recommended')
                 ]);
                 setShop(shopRes.data);
                 setReviewsData(reviewsRes.data);
+                setRecommended(recommendedRes.data);
 
                 // If owner is viewing their own shop, show all products. 
                 // Otherwise, only show products with stock > 0.
@@ -141,6 +146,15 @@ const ShopDetails = () => {
                                     <div className="position-relative">
                                         <Card.Img variant="top" src={product.image} style={{ height: '220px', objectFit: 'cover' }} />
                                         {product.stock <= 0 && <div className="position-absolute top-0 start-0 w-100 h-100 bg-white bg-opacity-75 d-flex align-items-center justify-content-center fw-bold text-danger">SOLD OUT</div>}
+                                        {userData?.role === 'customer' && (
+                                            <Button 
+                                                variant="white" 
+                                                className="position-absolute top-0 end-0 m-2 p-2 rounded-circle shadow border-0 bg-white"
+                                                onClick={() => isInWishlist(product._id) ? removeFromWishlist(product._id) : addToWishlist(product._id)}
+                                            >
+                                                <Heart size={18} className={isInWishlist(product._id) ? "text-danger" : "text-muted"} fill={isInWishlist(product._id) ? "currentColor" : "none"} />
+                                            </Button>
+                                        )}
                                     </div>
                                     <Card.Body className="p-4 d-flex flex-column">
                                         <div className="d-flex justify-content-between align-items-start mb-2">
@@ -186,6 +200,34 @@ const ShopDetails = () => {
                     )}
                 </Row>
             </Container>
+
+            {/* Recommended Products */}
+            {recommended.length > 0 && userData?.role === 'customer' && (
+                <Container className="pb-5">
+                    <div className="d-flex justify-content-between align-items-center mb-4">
+                        <h3 className="fw-bold mb-0">Recommended For You</h3>
+                    </div>
+                    <Row>
+                        {recommended.slice(0, 4).map(product => (
+                            <Col key={product._id} md={6} lg={4} xl={3} className="mb-4">
+                                <Card className="border-0 shadow-sm h-100 rounded-4 bg-white hover-lift">
+                                    <div className="position-relative">
+                                        <Card.Img variant="top" src={product.image} style={{ height: '180px', objectFit: 'cover' }} />
+                                    </div>
+                                    <Card.Body className="p-3 d-flex flex-column">
+                                        <Card.Title className="fw-bold mb-1 h6">{product.name}</Card.Title>
+                                        <div className="text-muted small mb-3">{product.shop?.name}</div>
+                                        <div className="d-flex justify-content-between align-items-center mt-auto">
+                                            <span className="fw-bold text-primary">₹{product.price}</span>
+                                            <Button size="sm" variant="outline-primary" className="rounded-pill" as={Link} to={`/shop/${product.shop?._id}`}>View Shop</Button>
+                                        </div>
+                                    </Card.Body>
+                                </Card>
+                            </Col>
+                        ))}
+                    </Row>
+                </Container>
+            )}
 
             {/* Reviews Section */}
             <Container className="pb-5">

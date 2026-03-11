@@ -1,12 +1,14 @@
 import { Link, useNavigate } from 'react-router-dom';
 import { Navbar, Nav, Container, NavDropdown, Badge, Button } from 'react-bootstrap';
-import { ShoppingCart, User, LogOut, Store, Edit, MapPin, Search, Shield } from 'lucide-react';
+import { ShoppingCart, User, LogOut, Store, Edit, MapPin, Search, Shield, Heart } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useCart } from '../context/CartContext';
+import { useWishlist } from '../context/WishlistContext';
 
 const AppNavbar = () => {
     const { currentUser, userData, logout } = useAuth();
     const { cart } = useCart();
+    const { wishlist } = useWishlist();
     const navigate = useNavigate();
 
     const handleLogout = async () => {
@@ -54,16 +56,28 @@ const AppNavbar = () => {
                                         </div>
                                     </Nav.Link>
                                 ) : (
-                                    <Nav.Link as={Link} to="/cart" className="position-relative p-2 mx-2">
-                                        <div className="bg-light p-2 rounded-pill shadow-sm d-flex align-items-center justify-content-center hover-scale">
-                                            <ShoppingCart size={20} className="text-primary" />
-                                            {cartCount > 0 && (
-                                                <Badge pill bg="accent" className="position-absolute top-0 end-0 translate-middle-y mt-2" style={{ fontSize: '0.65rem' }}>
-                                                    {cartCount}
-                                                </Badge>
-                                            )}
-                                        </div>
-                                    </Nav.Link>
+                                    <>
+                                        <Nav.Link as={Link} to="/wishlist" className="position-relative p-2 mx-1">
+                                            <div className="bg-light p-2 rounded-pill shadow-sm d-flex align-items-center justify-content-center hover-scale">
+                                                <Heart size={20} className="text-danger" />
+                                                {wishlist?.length > 0 && (
+                                                    <Badge pill bg="danger" className="position-absolute top-0 end-0 translate-middle-y mt-2" style={{ fontSize: '0.65rem' }}>
+                                                        {wishlist.length}
+                                                    </Badge>
+                                                )}
+                                            </div>
+                                        </Nav.Link>
+                                        <Nav.Link as={Link} to="/cart" className="position-relative p-2 mx-1 me-2">
+                                            <div className="bg-light p-2 rounded-pill shadow-sm d-flex align-items-center justify-content-center hover-scale">
+                                                <ShoppingCart size={20} className="text-primary" />
+                                                {cartCount > 0 && (
+                                                    <Badge pill bg="accent" className="position-absolute top-0 end-0 translate-middle-y mt-2" style={{ fontSize: '0.65rem' }}>
+                                                        {cartCount}
+                                                    </Badge>
+                                                )}
+                                            </div>
+                                        </Nav.Link>
+                                    </>
                                 )}
 
                                 <NavDropdown
@@ -108,6 +122,9 @@ const AppNavbar = () => {
                                         </>
                                     ) : (
                                         <>
+                                            <NavDropdown.Item as={Link} to="/wishlist" className="py-2 px-4 d-flex align-items-center gap-3 rounded-2 mx-2">
+                                                <Heart size={16} className="text-danger" /> My Wishlist
+                                            </NavDropdown.Item>
                                             <NavDropdown.Item as={Link} to="/orders" className="py-2 px-4 d-flex align-items-center gap-3 rounded-2 mx-2">
                                                 <ShoppingCart size={16} className="text-primary" /> My Orders
                                             </NavDropdown.Item>
