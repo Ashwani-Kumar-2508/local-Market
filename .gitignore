@@ -1,0 +1,20 @@
+# Node modules
+node_modules/
+
+# Environment variables (Crucial!)
+.env
+.env.local
+.env.*.local
+
+# Logs
+logs
+*.log
+npm-debug.log*
+
+# Build directories
+client/dist/
+server/dist/
+
+# OS specific
+.DS_Store
+Thumbs.db
