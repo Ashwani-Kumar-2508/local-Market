@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600" width="800" height="600">
+  <defs>
+    <linearGradient id="ashwaBg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#dcfce7"/>
+      <stop offset="100%" stop-color="#bbf7d0"/>
+    </linearGradient>
+  </defs>
+  <rect width="800" height="600" fill="url(#ashwaBg)"/>
+  <rect x="315" y="165" width="170" height="240" rx="26" fill="#ffffff" stroke="#15803d" stroke-width="6"/>
+  <rect x="342" y="125" width="116" height="44" rx="10" fill="#166534"/>
+  <rect x="335" y="230" width="130" height="110" rx="12" fill="#f0fdf4" stroke="#22c55e" stroke-width="3"/>
+  <path d="M400 255c18 14 26 32 16 48-7 11-25 11-32 0-10-16-2-34 16-48z" fill="#16a34a"/>
+  <rect x="24" y="24" width="126" height="32" rx="16" fill="#166534" opacity="0.9"/>
+  <text x="87" y="45" text-anchor="middle" font-family="system-ui, -apple-system, sans-serif" font-size="13" font-weight="700" fill="#f0fdf4">DEMO ASSET</text>
+  <text x="400" y="495" text-anchor="middle" font-family="system-ui, -apple-system, sans-serif" font-size="28" font-weight="800" fill="#14532d">Pure Ashwagandha Tablets</text>
+  <text x="400" y="530" text-anchor="middle" font-family="system-ui, -apple-system, sans-serif" font-size="17" fill="#15803d">Ayurvedic Wellness • Local Demo Catalog</text>
+</svg>

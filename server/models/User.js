@@ -20,6 +20,19 @@ const userSchema = new mongoose.Schema({
         enum: ['customer', 'shop-owner', 'admin'],
         default: 'customer'
     },
+    status: {
+        type: String,
+        enum: ['active', 'suspended'],
+        default: 'active'
+    },
+    suspensionReason: {
+        type: String,
+        default: ''
+    },
+    suspendedAt: {
+        type: Date,
+        default: null
+    },
     address: {
         street: String,
         city: String,

@@ -14,7 +14,6 @@
     "bootstrap": "^5.3.8",
     "firebase": "^12.10.0",
     "leaflet": "^1.9.4",
-    "lodash": "^4.17.23",
     "lucide-react": "^0.577.0",
     "react": "^19.2.0",
     "react-bootstrap": "^2.10.10",

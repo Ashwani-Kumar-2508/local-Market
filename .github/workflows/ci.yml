@@ -1,0 +1,143 @@
+name: CI
+
+on:
+  push:
+    branches: [ main, "release/**" ]
+  pull_request:
+    branches: [ main ]
+
+permissions:
+  contents: read
+
+jobs:
+  backend-test:
+    name: Backend Integration & Security Suite
+    runs-on: ubuntu-latest
+    services:
+      mongodb:
+        image: mongo:7
+        ports:
+          - 27017:27017
+        options: >-
+          --health-cmd "mongosh --eval 'db.runCommand({ ping: 1 })'"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    env:
+      NODE_ENV: test
+      MONGO_URI: mongodb://127.0.0.1:27017/localshop_test
+      STRIPE_SECRET: sk_test_ci_placeholder_secret
+      STRIPE_WEBHOOK_SECRET: whsec_ci_placeholder_signing_secret
+      FRONTEND_URL: http://localhost:5173
+      CRON_SECRET: ci-cron-reconciliation-secret-123456
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: server/package-lock.json
+
+      - name: Install server dependencies
+        working-directory: server
+        run: npm ci
+
+      - name: Run server automated test suite (Milestones 3–5.5)
+        working-directory: server
+        run: npm test
+
+  frontend-quality:
+    name: Frontend Unit Tests, Lint & Build
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: client/package-lock.json
+
+      - name: Install client dependencies
+        working-directory: client
+        run: npm ci
+
+      - name: Run client utility tests
+        working-directory: client
+        run: node --test tests/utils.test.mjs
+
+      - name: Run ESLint
+        working-directory: client
+        run: npm run lint
+
+      - name: Build production client bundle
+        working-directory: client
+        run: npm run build
+        env:
+          VITE_API_URL: http://localhost:5000/api
+          VITE_FIREBASE_API_KEY: ci-placeholder-api-key
+          VITE_FIREBASE_AUTH_DOMAIN: demo-localshop.firebaseapp.com
+          VITE_FIREBASE_PROJECT_ID: demo-localshop
+          VITE_FIREBASE_STORAGE_BUCKET: demo-localshop.appspot.com
+          VITE_FIREBASE_MESSAGING_SENDER_ID: "000000000000"
+          VITE_FIREBASE_APP_ID: "1:000000000000:web:ciplaceholder"
+
+  security-audit:
+    name: Production Dependency Audit & Release Gate
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Server production dependency audit report
+        working-directory: server
+        run: |
+          npm ci --omit=dev
+          npm audit --omit=dev --audit-level=high || echo "::warning::Unresolved high advisories remain in server production tree; see docs/MILESTONE_5_5_DEPENDENCY_REMEDIATION.md"
+
+      - name: Client production dependency audit report
+        working-directory: client
+        run: |
+          npm ci --omit=dev
+          npm audit --omit=dev --audit-level=high || echo "::warning::Unresolved high advisories remain in client production tree; see docs/MILESTONE_5_5_DEPENDENCY_REMEDIATION.md"
+
+      - name: Fail release gate on critical or unbudgeted high vulnerabilities
+        run: |
+          node -e '
+            const cp = require("child_process");
+            const baselineHighMax = { server: 3, client: 4 };
+            let unresolvedHigh = 0;
+            for (const dir of ["server", "client"]) {
+              let raw;
+              try {
+                raw = cp.execSync("npm audit --omit=dev --json", { cwd: dir, encoding: "utf8", maxBuffer: 20 * 1024 * 1024 });
+              } catch (err) {
+                raw = err.stdout || "{}";
+              }
+              const parsed = JSON.parse(raw);
+              const vulns = parsed.metadata?.vulnerabilities || {};
+              console.log(dir, "production audit:", JSON.stringify(vulns));
+              if ((vulns.critical || 0) > 0) {
+                console.error(`Release gate failed: ${dir} has ${vulns.critical} critical vulnerability(s).`);
+                process.exit(1);
+              }
+              if ((vulns.high || 0) > baselineHighMax[dir]) {
+                console.error(`Release gate failed: ${dir} has ${vulns.high} high vulnerabilities (exceeds baseline ${baselineHighMax[dir]}).`);
+                process.exit(1);
+              }
+              unresolvedHigh += (vulns.high || 0);
+            }
+            if (unresolvedHigh > 0) {
+              console.log(`::warning::Release Candidate status only — ${unresolvedHigh} unresolved high advisories remain; NOT approved for production launch.`);
+            }
+          '

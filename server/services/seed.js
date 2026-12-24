@@ -1,11 +1,13 @@
 require('dotenv').config();
 const mongoose = require('mongoose');
+const { assertSafeDatabaseUri } = require('../config/db');
 const User = require('../models/User');
 const Shop = require('../models/Shop');
 const Product = require('../models/Product');
 
 const seedData = async () => {
     try {
+        assertSafeDatabaseUri(process.env.MONGO_URI);
         await mongoose.connect(process.env.MONGO_URI);
         console.log('Connected to DB for seeding...');
 
@@ -128,18 +130,18 @@ const seedData = async () => {
             // Shop 0: Groceries
             { shop: shops[0]._id, name: 'Premium Alphonso Mangoes', description: 'Handpicked Ratnagiri Alphonso mangoes, naturally ripened.', price: 1200, category: 'Fruits', stock: 50, image: 'https://images.unsplash.com/photo-1553279768-865429fa0078?auto=format&fit=crop&w=800&q=80' },
             { shop: shops[0]._id, name: 'Basmati Rice (5kg)', description: 'Extra long grain aged Basmati rice with rich aroma.', price: 850, category: 'Grain', stock: 100, image: 'https://images.unsplash.com/photo-1586201375761-83865001e31c?auto=format&fit=crop&w=800&q=80' },
-            { shop: shops[0]._id, name: 'Organic Turmeric Powder', description: 'High curcumin content turmeric, stone-ground and pure.', price: 180, category: 'Spices', stock: 200, image: 'https://images.unsplash.com/photo-1615485245452-1193355d2786?auto=format&fit=crop&w=800&q=80' },
+            { shop: shops[0]._id, name: 'Organic Turmeric Powder', description: 'High curcumin content turmeric, stone-ground and pure.', price: 180, category: 'Spices', stock: 200, image: '/demo/turmeric-powder.svg' },
 
             // Shop 1: Electronics
             { shop: shops[1]._id, name: 'Wireless Noise-Canceling Earbuds', description: 'True wireless stereo with deep bass and active noise cancellation.', price: 4499, category: 'Audio', stock: 30, image: 'https://images.unsplash.com/photo-1590658268037-6bf12165a8df?auto=format&fit=crop&w=800&q=80' },
             { shop: shops[1]._id, name: 'Mechanical Gaming Keyboard', description: 'Backlit mechanical keys with high response rate for pro gamers.', price: 2999, category: 'Accessories', stock: 20, image: 'https://images.unsplash.com/photo-1511467687858-23d96c32e4ae?auto=format&fit=crop&w=800&q=80' },
 
             // Shop 2: Fashion
-            { shop: shops[2]._id, name: 'Handcrafted Cotton Kurta', description: 'Breathable hand-woven cotton kurta with traditional Chikankari work.', price: 1599, category: 'Clothing', stock: 40, image: 'https://images.unsplash.com/photo-1583391733956-6c78276477e2?auto=format&fit=crop&w=800&q=80' },
+            { shop: shops[2]._id, name: 'Handcrafted Cotton Kurta', description: 'Breathable hand-woven cotton kurta with traditional Chikankari work.', price: 1599, category: 'Clothing', stock: 40, image: '/demo/cotton-kurta.svg' },
             { shop: shops[2]._id, name: 'Tan Leather Kolhapuri Chappals', description: 'Authentic handcrafted leather footwear from Kolhapur.', price: 899, category: 'Footwear', stock: 60, image: 'https://images.unsplash.com/photo-1543163521-1bf539c55dd2?auto=format&fit=crop&w=800&q=80' },
 
             // Shop 3: Health
-            { shop: shops[3]._id, name: 'Pure Ashwagandha Tablets', description: 'Standardized root extract for stress relief and vitality.', price: 450, category: 'Supplements', stock: 150, image: 'https://images.unsplash.com/photo-15840174443b1-27bbd3002e33?auto=format&fit=crop&w=800&q=80' },
+            { shop: shops[3]._id, name: 'Pure Ashwagandha Tablets', description: 'Standardized root extract for stress relief and vitality.', price: 450, category: 'Supplements', stock: 150, image: '/demo/ashwagandha-tablets.svg' },
             { shop: shops[3]._id, name: 'Organic Herbal Tea Infusion', description: 'A calming blend of Tulsi, Ginger, and Lemon Grass.', price: 320, category: 'Beverages', stock: 80, image: 'https://images.unsplash.com/photo-1576092768241-dec231879fc3?auto=format&fit=crop&w=800&q=80' },
 
             // Shop 4: Home & Living

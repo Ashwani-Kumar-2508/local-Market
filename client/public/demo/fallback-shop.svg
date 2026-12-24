@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 500" width="800" height="500">
+  <defs>
+    <linearGradient id="shopBg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#eef2ff"/>
+      <stop offset="100%" stop-color="#e0e7ff"/>
+    </linearGradient>
+  </defs>
+  <rect width="800" height="500" fill="url(#shopBg)"/>
+  <rect x="290" y="130" width="220" height="170" rx="20" fill="#6366f1" opacity="0.18"/>
+  <path d="M320 205h160v80H320z" fill="#6366f1"/>
+  <path d="M308 205l22-45h140l22 45z" fill="#4f46e5"/>
+  <rect x="372" y="235" width="56" height="50" rx="6" fill="#eef2ff"/>
+  <text x="400" y="355" text-anchor="middle" font-family="system-ui, -apple-system, sans-serif" font-size="24" font-weight="700" fill="#312e81">Local Storefront</text>
+  <text x="400" y="388" text-anchor="middle" font-family="system-ui, -apple-system, sans-serif" font-size="15" fill="#4f46e5">Demo Shop Placeholder</text>
+</svg>

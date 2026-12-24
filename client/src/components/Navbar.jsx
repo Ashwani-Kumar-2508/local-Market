@@ -1,14 +1,18 @@
+import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { Navbar, Nav, Container, NavDropdown, Badge, Button } from 'react-bootstrap';
-import { ShoppingCart, User, LogOut, Store, Edit, MapPin, Search, Shield, Heart } from 'lucide-react';
-import { useAuth } from '../context/AuthContext';
-import { useCart } from '../context/CartContext';
-import { useWishlist } from '../context/WishlistContext';
+import { Navbar, Nav, Container, NavDropdown, Badge, Button, Form, InputGroup } from 'react-bootstrap';
+import { ShoppingCart, User, LogOut, Store, Shield, Heart, Search, MapPin } from 'lucide-react';
+import { useAuth } from '../hooks/useAuth';
+import { useCart } from '../hooks/useCart';
+import { useWishlist } from '../hooks/useWishlist';
+
+const SHOP_CATEGORIES = ['Groceries', 'Electronics', 'Fashion', 'Health', 'Home & Living'];
 
 const AppNavbar = () => {
     const { currentUser, userData, logout } = useAuth();
     const { cart } = useCart();
     const { wishlist } = useWishlist();
+    const [navSearch, setNavSearch] = useState('');
     const navigate = useNavigate();
 
     const handleLogout = async () => {
@@ -20,158 +24,175 @@ const AppNavbar = () => {
         }
     };
 
-    const cartCount = cart?.items?.reduce((acc, item) => acc + item.quantity, 0) || 0;
+    const handleSearchSubmit = (e) => {
+        e.preventDefault();
+        const query = navSearch.trim();
+        navigate(query ? `/marketplace?search=${encodeURIComponent(query)}#products` : '/marketplace#products');
+    };
+
+    const cartCount = cart?.items?.reduce((acc, item) => acc + (item.quantity || 0), 0) || 0;
+    const wishlistCount = wishlist?.length || 0;
+    const isAdmin = userData?.role === 'admin';
+    const isOwner = userData?.role === 'shop-owner';
 
     return (
-        <Navbar expand="lg" sticky="top" className="glass py-3 border-0 transition-all duration-300">
+        <Navbar expand="lg" sticky="top" className="ls-navbar py-2">
             <Container>
-                <Navbar.Brand as={Link} to="/" className="d-flex align-items-center gap-2">
-                    <div className="bg-primary p-2 rounded-3 shadow-sm d-flex align-items-center justify-content-center">
-                        <Store size={22} className="text-white" />
-                    </div>
-                    <span className="fw-bold fs-4 text-dark text-gradient">Local<span className="text-dark">Shop</span></span>
+                <Navbar.Brand as={Link} to="/" className="d-flex align-items-center gap-2 me-3">
+                    <span
+                        className="d-inline-flex align-items-center justify-content-center rounded-2"
+                        style={{ width: '36px', height: '36px', backgroundColor: 'var(--ls-forest)' }}
+                    >
+                        <Store size={19} color="#FFFFFF" />
+                    </span>
+                    <span className="fw-bold fs-5" style={{ color: 'var(--ls-text)' }}>
+                        Local<span style={{ color: 'var(--ls-green)' }}>Shop</span>
+                    </span>
                 </Navbar.Brand>
 
-                <Navbar.Toggle aria-controls="basic-navbar-nav" className="border-0 shadow-none" />
+                <Navbar.Toggle aria-controls="main-navbar-nav" aria-label="Toggle navigation" />
 
-                <Navbar.Collapse id="basic-navbar-nav">
-                    <Nav className="ms-auto align-items-center gap-2">
-                        <Nav.Link as={Link} to="/marketplace" className="fw-medium px-3">Marketplace</Nav.Link>
+                <Navbar.Collapse id="main-navbar-nav" className="mt-2 mt-lg-0">
+                    {!isAdmin && !isOwner && (
+                        <Form onSubmit={handleSearchSubmit} className="ls-nav-search w-100 me-lg-3 mb-2 mb-lg-0">
+                            <InputGroup size="sm">
+                                <Form.Control
+                                    type="search"
+                                    aria-label="Search products"
+                                    placeholder="Search local products..."
+                                    value={navSearch}
+                                    onChange={(e) => setNavSearch(e.target.value)}
+                                />
+                                <Button type="submit" variant="outline-primary" aria-label="Submit product search">
+                                    <Search size={16} />
+                                </Button>
+                            </InputGroup>
+                        </Form>
+                    )}
 
+                    <Nav className="me-auto align-items-lg-center gap-lg-1">
+                        <Nav.Link as={Link} to="/marketplace" className="fw-medium px-2">
+                            Shops
+                        </Nav.Link>
+
+                        {!isAdmin && !isOwner && (
+                            <>
+                                <Nav.Link as={Link} to="/marketplace#map" className="fw-medium px-2 d-flex align-items-center gap-1">
+                                    <MapPin size={15} /> Map
+                                </Nav.Link>
+                                <NavDropdown title="Categories" id="nav-categories-dropdown" className="fw-medium">
+                                    <NavDropdown.Item as={Link} to="/marketplace">All Categories</NavDropdown.Item>
+                                    <NavDropdown.Divider />
+                                    {SHOP_CATEGORIES.map((category) => (
+                                        <NavDropdown.Item
+                                            key={category}
+                                            as={Link}
+                                            to={`/marketplace?shopCategory=${encodeURIComponent(category)}#products`}
+                                        >
+                                            {category}
+                                        </NavDropdown.Item>
+                                    ))}
+                                </NavDropdown>
+                            </>
+                        )}
+                    </Nav>
+
+                    <Nav className="ms-auto align-items-lg-center gap-2 pt-2 pt-lg-0">
                         {currentUser ? (
                             <>
-                                {/* Quick Access Button - varies by role */}
-                                {userData?.role === 'admin' ? (
-                                    <Nav.Link as={Link} to="/admin" className="p-2 mx-2">
-                                        <div className="bg-danger bg-opacity-10 p-2 rounded-pill shadow-sm d-flex align-items-center justify-content-center hover-scale px-3 gap-2">
-                                            <Shield size={18} className="text-danger" />
-                                            <span className="fw-bold small text-danger d-none d-lg-inline">Admin Panel</span>
-                                        </div>
-                                    </Nav.Link>
-                                ) : userData?.role === 'shop-owner' ? (
-                                    <Nav.Link as={Link} to="/dashboard" className="p-2 mx-2">
-                                        <div className="bg-warning bg-opacity-10 p-2 rounded-pill shadow-sm d-flex align-items-center justify-content-center hover-scale px-3 gap-2">
-                                            <Store size={18} className="text-warning" />
-                                            <span className="fw-bold small text-dark d-none d-lg-inline">Dashboard</span>
-                                        </div>
-                                    </Nav.Link>
+                                {isAdmin ? (
+                                    <Button as={Link} to="/admin" variant="outline-danger" size="sm">
+                                        <Shield size={16} /> Admin Panel
+                                    </Button>
+                                ) : isOwner ? (
+                                    <Button as={Link} to="/dashboard" variant="outline-primary" size="sm">
+                                        <Store size={16} /> Seller Dashboard
+                                    </Button>
                                 ) : (
-                                    <>
-                                        <Nav.Link as={Link} to="/wishlist" className="position-relative p-2 mx-1">
-                                            <div className="bg-light p-2 rounded-pill shadow-sm d-flex align-items-center justify-content-center hover-scale">
-                                                <Heart size={20} className="text-danger" />
-                                                {wishlist?.length > 0 && (
-                                                    <Badge pill bg="danger" className="position-absolute top-0 end-0 translate-middle-y mt-2" style={{ fontSize: '0.65rem' }}>
-                                                        {wishlist.length}
-                                                    </Badge>
-                                                )}
-                                            </div>
-                                        </Nav.Link>
-                                        <Nav.Link as={Link} to="/cart" className="position-relative p-2 mx-1 me-2">
-                                            <div className="bg-light p-2 rounded-pill shadow-sm d-flex align-items-center justify-content-center hover-scale">
-                                                <ShoppingCart size={20} className="text-primary" />
-                                                {cartCount > 0 && (
-                                                    <Badge pill bg="accent" className="position-absolute top-0 end-0 translate-middle-y mt-2" style={{ fontSize: '0.65rem' }}>
-                                                        {cartCount}
-                                                    </Badge>
-                                                )}
-                                            </div>
-                                        </Nav.Link>
-                                    </>
+                                    <div className="d-flex align-items-center gap-2">
+                                        <Button
+                                            as={Link}
+                                            to="/wishlist"
+                                            variant="light"
+                                            size="sm"
+                                            className="border position-relative"
+                                            aria-label={`Wishlist (${wishlistCount} items)`}
+                                        >
+                                            <Heart size={17} style={{ color: 'var(--ls-danger)' }} />
+                                            <span className="d-lg-none">Wishlist</span>
+                                            {wishlistCount > 0 && (
+                                                <Badge bg="danger" pill>{wishlistCount}</Badge>
+                                            )}
+                                        </Button>
+
+                                        <Button
+                                            as={Link}
+                                            to="/cart"
+                                            variant="light"
+                                            size="sm"
+                                            className="border position-relative"
+                                            aria-label={`Shopping cart (${cartCount} items)`}
+                                        >
+                                            <ShoppingCart size={17} style={{ color: 'var(--ls-forest)' }} />
+                                            <span className="d-lg-none">Cart</span>
+                                            {cartCount > 0 && (
+                                                <Badge bg="success" pill>{cartCount}</Badge>
+                                            )}
+                                        </Button>
+                                    </div>
                                 )}
 
                                 <NavDropdown
                                     title={
-                                        <div className="d-inline-flex align-items-center gap-2 bg-white px-3 py-1 rounded-pill shadow-sm border">
-                                            <User size={18} className={userData?.role === 'admin' ? 'text-danger' : 'text-primary'} />
-                                            <span className="fw-bold small">{userData?.name || 'Account'}</span>
-                                            {userData?.role === 'shop-owner' && (
-                                                <Badge bg="warning" text="dark" className="ms-1" style={{ fontSize: '0.6rem' }}>OWNER</Badge>
-                                            )}
-                                            {userData?.role === 'admin' && (
-                                                <Badge bg="danger" className="ms-1" style={{ fontSize: '0.6rem' }}>ADMIN</Badge>
-                                            )}
-                                        </div>
+                                        <span className="d-inline-flex align-items-center gap-2 fw-medium">
+                                            <User size={16} />
+                                            <span>{userData?.name || 'Account'}</span>
+                                        </span>
                                     }
                                     id="user-dropdown"
                                     align="end"
-                                    className="custom-dropdown border-0"
                                 >
-                                    <div className="px-4 py-3 border-bottom mb-2">
-                                        <p className="small text-muted mb-0">Signed in as</p>
-                                        <p className="fw-bold mb-0 text-capitalize">{userData?.role?.replace('-', ' ')}</p>
+                                    <div className="px-3 py-2 border-bottom small">
+                                        <div className="text-muted">Signed in as</div>
+                                        <div className="fw-bold text-capitalize">
+                                            {userData?.role?.replace('-', ' ') || 'Member'}
+                                        </div>
                                     </div>
 
-                                    {userData?.role === 'admin' ? (
+                                    {isAdmin ? (
                                         <>
-                                            <NavDropdown.Item as={Link} to="/admin" className="py-2 px-4 d-flex align-items-center gap-3 rounded-2 mx-2">
-                                                <Shield size={16} className="text-danger" /> Admin Panel
-                                            </NavDropdown.Item>
-                                            <NavDropdown.Item as={Link} to="/marketplace" className="py-2 px-4 d-flex align-items-center gap-3 rounded-2 mx-2">
-                                                <Store size={16} className="text-primary" /> View Marketplace
-                                            </NavDropdown.Item>
+                                            <NavDropdown.Item as={Link} to="/admin">Admin Panel</NavDropdown.Item>
+                                            <NavDropdown.Item as={Link} to="/marketplace">View Marketplace</NavDropdown.Item>
                                         </>
-                                    ) : userData?.role === 'shop-owner' ? (
-                                        <>
-                                            <NavDropdown.Item as={Link} to="/dashboard" className="py-2 px-4 d-flex align-items-center gap-3 rounded-2 mx-2">
-                                                <Store size={16} className="text-primary" /> My Dashboard
-                                            </NavDropdown.Item>
-                                            <NavDropdown.Item as={Link} to="/manage-shop" className="py-2 px-4 d-flex align-items-center gap-3 rounded-2 mx-2">
-                                                <Edit size={16} className="text-primary" /> Shop Settings
-                                            </NavDropdown.Item>
-                                        </>
+                                    ) : isOwner ? (
+                                        <NavDropdown.Item as={Link} to="/dashboard">Merchant Dashboard</NavDropdown.Item>
                                     ) : (
                                         <>
-                                            <NavDropdown.Item as={Link} to="/wishlist" className="py-2 px-4 d-flex align-items-center gap-3 rounded-2 mx-2">
-                                                <Heart size={16} className="text-danger" /> My Wishlist
-                                            </NavDropdown.Item>
-                                            <NavDropdown.Item as={Link} to="/orders" className="py-2 px-4 d-flex align-items-center gap-3 rounded-2 mx-2">
-                                                <ShoppingCart size={16} className="text-primary" /> My Orders
-                                            </NavDropdown.Item>
-                                            <NavDropdown.Item as={Link} to="/cart" className="py-2 px-4 d-flex align-items-center gap-3 rounded-2 mx-2">
-                                                <ShoppingCart size={16} className="text-primary" /> My Cart
-                                            </NavDropdown.Item>
+                                            <NavDropdown.Item as={Link} to="/orders">My Orders</NavDropdown.Item>
+                                            <NavDropdown.Item as={Link} to="/wishlist">My Wishlist</NavDropdown.Item>
+                                            <NavDropdown.Item as={Link} to="/cart">My Cart</NavDropdown.Item>
                                         </>
                                     )}
 
-                                    <NavDropdown.Divider className="mx-2" />
-
-                                    <NavDropdown.Item onClick={handleLogout} className="py-2 px-4 d-flex align-items-center gap-3 text-danger rounded-2 mx-2">
-                                        <LogOut size={16} /> Logout
+                                    <NavDropdown.Divider />
+                                    <NavDropdown.Item onClick={handleLogout} className="text-danger d-flex align-items-center gap-2">
+                                        <LogOut size={15} /> Logout
                                     </NavDropdown.Item>
                                 </NavDropdown>
                             </>
                         ) : (
-                            <div className="d-flex gap-2 ms-3">
-                                <Button as={Link} to="/login" variant="link" className="text-dark text-decoration-none fw-bold">Login</Button>
-                                <Button as={Link} to="/signup" variant="primary" className="rounded-pill px-4 shadow-sm">Join</Button>
+                            <div className="d-flex align-items-center gap-2">
+                                <Button as={Link} to="/login" variant="outline-primary" size="sm">
+                                    Login
+                                </Button>
+                                <Button as={Link} to="/signup" variant="primary" size="sm">
+                                    Create Account
+                                </Button>
                             </div>
                         )}
                     </Nav>
                 </Navbar.Collapse>
             </Container>
-            <style>{`
-                .text-gradient {
-                    background: linear-gradient(135deg, #6366f1 0%, #f43f5e 100%);
-                    -webkit-background-clip: text;
-                    -webkit-text-fill-color: transparent;
-                }
-                .hover-scale { transition: transform 0.2s; }
-                .hover-scale:hover { transform: scale(1.1); }
-                .custom-dropdown .dropdown-menu {
-                    border: none;
-                    box-shadow: 0 10px 40px rgba(0,0,0,0.1);
-                    border-radius: 16px;
-                    padding: 8px;
-                    min-width: 200px;
-                    margin-top: 15px;
-                }
-                .custom-dropdown .dropdown-item:hover {
-                    background-color: #f1f5f9;
-                    color: #6366f1;
-                }
-                .dropdown-toggle::after { display: none; }
-            `}</style>
         </Navbar>
     );
 };

@@ -3,6 +3,7 @@ import { auth } from '../utils/firebase';
 
 const api = axios.create({
     baseURL: import.meta.env.VITE_API_URL,
+    timeout: 15000,
 });
 
 // Add a request interceptor to add the Firebase token to all requests

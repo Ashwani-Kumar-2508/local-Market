@@ -1,144 +1,200 @@
-import { Container, Row, Col, Card, Button, Table, Spinner } from 'react-bootstrap';
-import { useCart } from '../context/CartContext';
-import { Trash2, Plus, Minus, CreditCard, ShoppingBag } from 'lucide-react';
+import { Container, Row, Col, Card, Button, Spinner, Alert, Badge } from 'react-bootstrap';
+import { useCart } from '../hooks/useCart';
+import { Trash2, Plus, Minus, CreditCard, ShoppingBag, Store, AlertTriangle } from 'lucide-react';
 import { Link, useNavigate } from 'react-router-dom';
+import { DEFAULT_PRODUCT_IMAGE, getSafeImageUrl, handleImageError } from '../utils/imageFallback';
 
 const Cart = () => {
-    const { cart, loading, addToCart, removeFromCart } = useCart();
+    const { cart, loading, updateQuantity, removeFromCart, clearCart } = useCart();
     const navigate = useNavigate();
 
-    const subtotal = cart.items.reduce((acc, item) => {
-        return acc + (item.product?.price || 0) * item.quantity;
-    }, 0);
+    const groups = cart?.groupedByShop || [];
+    const items = cart?.items || [];
+    const pricing = cart?.pricing || {};
+    const itemCount = cart?.itemCount ?? items.reduce((acc, item) => acc + item.quantity, 0);
 
-    const tax = subtotal * 0.08;
-    const total = subtotal + tax;
-
-    if (loading && cart.items.length === 0) return (
-        <div className="d-flex justify-content-center align-items-center vh-100">
-            <Spinner animation="border" variant="primary" />
-        </div>
-    );
+    if (loading && items.length === 0) {
+        return (
+            <div className="d-flex justify-content-center align-items-center py-5 my-5">
+                <Spinner animation="border" variant="primary" />
+            </div>
+        );
+    }
 
     return (
-        <div className="bg-light min-vh-100 py-5">
+        <div className="py-5" style={{ backgroundColor: 'var(--ls-bg)' }}>
             <Container>
-                <h1 className="fw-bold mb-5 flex align-items-center">
-                    <ShoppingBag className="me-3 text-primary" size={32} />
-                    Your Shopping Cart
-                </h1>
+                <div className="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+                    <h1 className="h3 fw-bold mb-0 d-flex align-items-center gap-2">
+                        <ShoppingBag size={26} style={{ color: 'var(--ls-forest)' }} />
+                        Shopping Cart
+                    </h1>
+                    <div className="d-flex align-items-center gap-2">
+                        <span className="ls-pill ls-pill-neutral">{itemCount} items</span>
+                        {items.length > 0 && (
+                            <Button variant="outline-danger" size="sm" onClick={clearCart}>
+                                Clear Cart
+                            </Button>
+                        )}
+                    </div>
+                </div>
 
-                {cart.items.length === 0 ? (
-                    <div className="text-center bg-white p-5 rounded-4 shadow-sm">
-                        <ShoppingBag size={80} className="text-muted mb-4 opacity-25" />
-                        <h3 className="fw-bold">Your cart is empty</h3>
-                        <p className="text-muted mb-4">Looks like you haven't added anything to your cart yet.</p>
-                        <Button as={Link} to="/" variant="primary" className="px-5 py-3 rounded-pill fw-bold">
-                            Start Shopping
+                {items.length === 0 ? (
+                    <div className="ls-empty-state">
+                        <ShoppingBag size={46} className="mx-auto mb-3 opacity-50" />
+                        <h2 className="h5 fw-bold">Your cart is empty</h2>
+                        <p className="small text-muted mb-3">
+                            Browse local shops to add items to your cart.
+                        </p>
+                        <Button as={Link} to="/" variant="primary">
+                            Browse Marketplace
                         </Button>
                     </div>
                 ) : (
-                    <Row>
+                    <Row className="g-4">
                         <Col lg={8}>
-                            <Card className="border-0 shadow-sm rounded-4 mb-4 overflow-hidden">
-                                <Table responsive className="mb-0 align-middle">
-                                    <thead className="bg-light">
-                                        <tr>
-                                            <th className="p-4 border-0">Product</th>
-                                            <th className="p-4 border-0">Price</th>
-                                            <th className="p-4 border-0">Quantity</th>
-                                            <th className="p-4 border-0 text-end">Total</th>
-                                            <th className="p-4 border-0"></th>
-                                        </tr>
-                                    </thead>
-                                    <tbody>
-                                        {cart.items.map(item => (
-                                            <tr key={item.product?._id}>
-                                                <td className="p-4">
-                                                    <div className="d-flex align-items-center">
-                                                        <img
-                                                            src={item.product?.image}
-                                                            alt={item.product?.name}
-                                                            className="rounded-3 me-3 shadow-sm"
-                                                            style={{ width: '60px', height: '60px', objectFit: 'cover' }}
-                                                        />
-                                                        <div>
-                                                            <h6 className="fw-bold mb-0">{item.product?.name}</h6>
-                                                            <span className="text-muted small">{item.product?.category}</span>
+                            {cart.hasUnavailableItems && (
+                                <Alert variant="warning" className="d-flex align-items-center gap-2 small">
+                                    <AlertTriangle size={18} className="flex-shrink-0" />
+                                    <span>
+                                        Some items in your cart are unavailable or exceed current stock. Update quantities or remove flagged items before checkout.
+                                    </span>
+                                </Alert>
+                            )}
+
+                            <div className="d-flex flex-column gap-3 mb-3">
+                                {groups.map((group) => (
+                                    <Card key={group.shopId} className="ls-surface overflow-hidden">
+                                        <Card.Header className="bg-white border-bottom p-3 d-flex justify-content-between align-items-center">
+                                            <div className="d-flex align-items-center gap-2">
+                                                <Store size={18} style={{ color: 'var(--ls-forest)' }} />
+                                                <span className="fw-bold">{group.shopName}</span>
+                                                {group.shopCategory && (
+                                                    <span className="ls-pill ls-pill-neutral">{group.shopCategory}</span>
+                                                )}
+                                            </div>
+                                            <span className="small fw-semibold">
+                                                Shop subtotal: ₹{Number(group.subtotal || 0).toFixed(2)}
+                                            </span>
+                                        </Card.Header>
+
+                                        <Card.Body className="p-0">
+                                            {group.items.map((entry, idx) => {
+                                                const product = entry.product;
+                                                const lineTotal = ((product?.price || 0) * entry.quantity).toFixed(2);
+                                                return (
+                                                    <div
+                                                        key={product?._id || idx}
+                                                        className={`p-3 d-flex flex-wrap align-items-center justify-content-between gap-3 ${idx > 0 ? 'border-top' : ''}`}
+                                                    >
+                                                        <div className="d-flex align-items-center gap-3 flex-grow-1" style={{ minWidth: '220px' }}>
+                                                            <img
+                                                                src={getSafeImageUrl(product?.image, DEFAULT_PRODUCT_IMAGE)}
+                                                                onError={(e) => handleImageError(e, DEFAULT_PRODUCT_IMAGE)}
+                                                                alt={product?.name || 'Cart product'}
+                                                                className="rounded-3 border"
+                                                                style={{ width: '60px', height: '60px', objectFit: 'cover' }}
+                                                            />
+                                                            <div>
+                                                                <div className="fw-bold">{product?.name}</div>
+                                                                <div className="small text-muted">
+                                                                    ₹{Number(product?.price || 0).toFixed(2)} each • {entry.availableStock} available
+                                                                </div>
+                                                                {entry.availabilityMessage && (
+                                                                    <Badge bg="danger" className="mt-1">{entry.availabilityMessage}</Badge>
+                                                                )}
+                                                            </div>
+                                                        </div>
+
+                                                        <div className="d-flex align-items-center gap-2">
+                                                            <Button
+                                                                variant="outline-secondary"
+                                                                size="sm"
+                                                                onClick={() => updateQuantity(product._id, entry.quantity - 1)}
+                                                                disabled={entry.quantity <= 1}
+                                                                aria-label={`Decrease quantity for ${product?.name}`}
+                                                            >
+                                                                <Minus size={14} />
+                                                            </Button>
+                                                            <span className="fw-bold px-2">{entry.quantity}</span>
+                                                            <Button
+                                                                variant="outline-secondary"
+                                                                size="sm"
+                                                                onClick={() => updateQuantity(product._id, entry.quantity + 1)}
+                                                                disabled={!entry.isAvailable || entry.quantity >= entry.availableStock}
+                                                                aria-label={`Increase quantity for ${product?.name}`}
+                                                            >
+                                                                <Plus size={14} />
+                                                            </Button>
+                                                        </div>
+
+                                                        <div className="d-flex align-items-center gap-3">
+                                                            <span className="fw-bold" style={{ minWidth: '80px', textAlign: 'right' }}>
+                                                                ₹{lineTotal}
+                                                            </span>
+                                                            <Button
+                                                                variant="link"
+                                                                className="text-danger p-1"
+                                                                onClick={() => removeFromCart(product._id)}
+                                                                aria-label={`Remove ${product?.name} from cart`}
+                                                            >
+                                                                <Trash2 size={18} />
+                                                            </Button>
                                                         </div>
                                                     </div>
-                                                </td>
-                                                <td className="p-4 text-muted">₹{item.product?.price.toFixed(2)}</td>
-                                                <td className="p-4">
-                                                    <div className="d-flex align-items-center gap-2">
-                                                        <Button
-                                                            variant="light"
-                                                            size="sm"
-                                                            className="rounded-circle border"
-                                                            onClick={() => addToCart(item.product?._id, -1)}
-                                                            disabled={item.quantity <= 1}
-                                                        >
-                                                            <Minus size={14} />
-                                                        </Button>
-                                                        <span className="fw-bold px-2">{item.quantity}</span>
-                                                        <Button
-                                                            variant="light"
-                                                            size="sm"
-                                                            className="rounded-circle border"
-                                                            onClick={() => addToCart(item.product?._id, 1)}
-                                                        >
-                                                            <Plus size={14} />
-                                                        </Button>
-                                                    </div>
-                                                </td>
-                                                <td className="p-4 text-end fw-bold">
-                                                    ₹{((item.product?.price || 0) * item.quantity).toFixed(2)}
-                                                </td>
-                                                <td className="p-4">
-                                                    <Button
-                                                        variant="link"
-                                                        className="text-danger p-0"
-                                                        onClick={() => removeFromCart(item.product?._id)}
-                                                    >
-                                                        <Trash2 size={20} />
-                                                    </Button>
-                                                </td>
-                                            </tr>
-                                        ))}
-                                    </tbody>
-                                </Table>
-                            </Card>
-                            <Button as={Link} to="/" variant="link" className="text-decoration-none text-muted mb-4 p-0">
-                                ← Continue Shopping
-                            </Button>
+                                                );
+                                            })}
+                                        </Card.Body>
+                                    </Card>
+                                ))}
+                            </div>
+
+                            <Link to="/" className="small fw-semibold text-decoration-none">
+                                ← Continue shopping
+                            </Link>
                         </Col>
 
                         <Col lg={4}>
-                            <Card className="border-0 shadow-sm rounded-4 p-4 sticky-top" style={{ top: '100px' }}>
-                                <h4 className="fw-bold mb-4">Order Summary</h4>
-                                <div className="d-flex justify-content-between mb-2">
-                                    <span className="text-muted">Subtotal</span>
-                                    <span className="fw-bold">₹{subtotal.toFixed(2)}</span>
+                            <Card className="ls-surface p-4 sticky-top" style={{ top: '80px', zIndex: 1 }}>
+                                <h2 className="h5 fw-bold mb-3">Order Summary</h2>
+                                <div className="d-flex justify-content-between mb-2 small">
+                                    <span className="text-muted">Items Subtotal ({groups.length} {groups.length === 1 ? 'shop' : 'shops'})</span>
+                                    <span className="fw-semibold">₹{Number(pricing.subtotal || 0).toFixed(2)}</span>
                                 </div>
-                                <div className="d-flex justify-content-between mb-2">
-                                    <span className="text-muted">Tax (8%)</span>
-                                    <span className="fw-bold">₹{tax.toFixed(2)}</span>
+                                {pricing.discount > 0 && (
+                                    <div className="d-flex justify-content-between mb-2 small text-success">
+                                        <span>Discount</span>
+                                        <span>−₹{Number(pricing.discount).toFixed(2)}</span>
+                                    </div>
+                                )}
+                                <div className="d-flex justify-content-between mb-2 small">
+                                    <span className="text-muted">Delivery Charges</span>
+                                    <span>₹{Number(pricing.deliveryFee || 0).toFixed(2)}</span>
                                 </div>
-                                <div className="d-flex justify-content-between mb-4">
-                                    <span className="text-muted">Shipping</span>
-                                    <span className="text-success fw-bold">Free</span>
+                                <div className="d-flex justify-content-between mb-2 small">
+                                    <span className="text-muted">Tax</span>
+                                    <span>₹{Number(pricing.tax || 0).toFixed(2)}</span>
                                 </div>
+                                <p className="small text-muted mb-3" style={{ fontSize: '0.78rem' }}>
+                                    {pricing.policyDescription}
+                                </p>
                                 <hr />
-                                <div className="d-flex justify-content-between mb-4">
-                                    <span className="h5 fw-bold">Total</span>
-                                    <span className="h5 fw-bold text-primary">₹{total.toFixed(2)}</span>
+                                <div className="d-flex justify-content-between mb-3">
+                                    <span className="fw-bold">Total Payable</span>
+                                    <span className="h5 fw-bold mb-0" style={{ color: 'var(--ls-forest)' }}>
+                                        ₹{Number(pricing.total || 0).toFixed(2)}
+                                    </span>
                                 </div>
+                                <p className="small text-muted mb-3" style={{ fontSize: '0.78rem' }}>
+                                    {cart.stockNote}
+                                </p>
                                 <Button
                                     variant="primary"
-                                    className="w-100 py-3 rounded-3 fw-bold shadow-sm d-flex align-items-center justify-content-center gap-2"
+                                    className="w-100"
+                                    disabled={cart.hasUnavailableItems}
                                     onClick={() => navigate('/checkout')}
                                 >
-                                    <CreditCard size={20} />
+                                    <CreditCard size={18} />
                                     Proceed to Checkout
                                 </Button>
                             </Card>

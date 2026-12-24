@@ -1,4 +1,6 @@
+const mongoose = require('mongoose');
 const Wishlist = require('../models/Wishlist');
+const Product = require('../models/Product');
 
 // @desc    Add product to wishlist
 // @route   POST /api/wishlist
@@ -6,7 +8,15 @@ const Wishlist = require('../models/Wishlist');
 const addToWishlist = async (req, res) => {
     try {
         const { productId } = req.body;
-        
+        if (!productId || !mongoose.Types.ObjectId.isValid(productId)) {
+            return res.status(400).json({ message: 'Valid productId is required' });
+        }
+
+        const product = await Product.findById(productId).select('_id isActive');
+        if (!product || product.isActive === false) {
+            return res.status(404).json({ message: 'Product not found or unavailable' });
+        }
+
         const existing = await Wishlist.findOne({ user: req.user._id, product: productId });
         if (existing) {
             return res.status(400).json({ message: 'Product already in wishlist' });
@@ -14,12 +24,12 @@ const addToWishlist = async (req, res) => {
 
         const wishlistItem = await Wishlist.create({
             user: req.user._id,
-            product: productId
+            product: productId,
         });
 
-        res.status(201).json(wishlistItem);
+        return res.status(201).json(wishlistItem);
     } catch (error) {
-        res.status(500).json({ message: error.message });
+        return res.status(500).json({ message: error.message });
     }
 };
 
@@ -27,11 +37,15 @@ const addToWishlist = async (req, res) => {
 // @route   DELETE /api/wishlist/:productId
 // @access  Private
 const removeFromWishlist = async (req, res) => {
+    if (!mongoose.Types.ObjectId.isValid(req.params.productId)) {
+        return res.status(400).json({ message: 'Invalid product ID' });
+    }
+
     try {
         await Wishlist.findOneAndDelete({ user: req.user._id, product: req.params.productId });
-        res.status(200).json({ message: 'Removed from wishlist' });
+        return res.status(200).json({ message: 'Removed from wishlist' });
     } catch (error) {
-        res.status(500).json({ message: error.message });
+        return res.status(500).json({ message: error.message });
     }
 };
 
@@ -42,10 +56,11 @@ const getWishlist = async (req, res) => {
     try {
         const wishlist = await Wishlist.find({ user: req.user._id })
             .populate('product')
-            .sort({ createdAt: -1 });
-        res.status(200).json(wishlist);
+            .sort({ createdAt: -1 })
+            .limit(100);
+        return res.status(200).json(wishlist);
     } catch (error) {
-        res.status(500).json({ message: error.message });
+        return res.status(500).json({ message: error.message });
     }
 };
 

@@ -1,30 +1,42 @@
-import { createContext, useContext, useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
+import { WishlistContext } from './contexts';
 import api from '../services/api';
-import { useAuth } from './AuthContext';
+import { useAuth } from '../hooks/useAuth';
 import toast from 'react-hot-toast';
-
-const WishlistContext = createContext();
 
 export const WishlistProvider = ({ children }) => {
     const { userData } = useAuth();
     const [wishlist, setWishlist] = useState([]);
+    const isCustomer = userData?.role === 'customer';
 
-    const fetchWishlist = async () => {
-        if (!userData || userData.role !== 'customer') {
-            setWishlist([]);
-            return;
-        }
+    const fetchWishlist = useCallback(async () => {
+        if (!isCustomer) return;
         try {
             const { data } = await api.get('/wishlist');
             setWishlist(data);
         } catch (error) {
             console.error('Failed to fetch wishlist', error);
         }
-    };
+    }, [isCustomer]);
 
     useEffect(() => {
-        fetchWishlist();
-    }, [userData]);
+        if (!isCustomer) return;
+        let cancelled = false;
+        const load = async () => {
+            try {
+                const { data } = await api.get('/wishlist');
+                if (!cancelled) setWishlist(data);
+            } catch (error) {
+                console.error('Failed to fetch wishlist', error);
+            }
+        };
+        load();
+        return () => {
+            cancelled = true;
+        };
+    }, [isCustomer]);
+
+    const visibleWishlist = isCustomer ? wishlist : [];
 
     const addToWishlist = async (productId) => {
         if (!userData || userData.role !== 'customer') {
@@ -49,20 +61,18 @@ export const WishlistProvider = ({ children }) => {
             await fetchWishlist();
             return true;
         } catch (error) {
-            toast.error('Failed to remove from wishlist');
+            toast.error(error.response?.data?.message || 'Failed to remove from wishlist');
             return false;
         }
     };
 
     const isInWishlist = (productId) => {
-        return wishlist.some(item => (item.product?._id || item.product) === productId);
+        return visibleWishlist.some(item => (item.product?._id || item.product) === productId);
     };
 
     return (
-        <WishlistContext.Provider value={{ wishlist, fetchWishlist, addToWishlist, removeFromWishlist, isInWishlist }}>
+        <WishlistContext.Provider value={{ wishlist: visibleWishlist, fetchWishlist, addToWishlist, removeFromWishlist, isInWishlist }}>
             {children}
         </WishlistContext.Provider>
     );
 };
-
-export const useWishlist = () => useContext(WishlistContext);

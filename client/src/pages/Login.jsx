@@ -1,8 +1,8 @@
 import { useState } from 'react';
 import { Container, Row, Col, Card, Form, Button, Alert, Spinner } from 'react-bootstrap';
-import { useAuth } from '../context/AuthContext';
+import { useAuth } from '../hooks/useAuth';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
-import { LogIn, Mail, Lock, Chrome, Eye, EyeOff } from 'lucide-react';
+import { LogIn, Mail, Lock, Eye, EyeOff } from 'lucide-react';
 
 const Login = () => {
     const [email, setEmail] = useState('');
@@ -31,7 +31,7 @@ const Login = () => {
                 navigate(redirectPath);
             }
         } catch (err) {
-            setError('Failed to log in. Please check your credentials.');
+            setError('Failed to sign in. Check your email and password.');
             console.error(err);
         } finally {
             setLoading(false);
@@ -42,17 +42,17 @@ const Login = () => {
         try {
             setError('');
             setLoading(true);
-            const result = await loginWithGoogle();
-            // After Google login, check role for redirect
-            if (result?.role === 'admin') {
+            const { user } = await loginWithGoogle();
+            const syncedUser = await syncWithBackend(user);
+            if (syncedUser?.role === 'admin') {
                 navigate('/admin');
-            } else if (result?.role === 'shop-owner') {
+            } else if (syncedUser?.role === 'shop-owner') {
                 navigate('/dashboard');
             } else {
                 navigate(redirectPath);
             }
         } catch (err) {
-            setError('Failed to log in with Google.');
+            setError('Failed to sign in with Google.');
             console.error(err);
         } finally {
             setLoading(false);
@@ -60,83 +60,93 @@ const Login = () => {
     };
 
     return (
-        <div className="bg-light min-vh-100 d-flex align-items-center py-5">
+        <div className="py-5" style={{ backgroundColor: 'var(--ls-bg)' }}>
             <Container>
                 <Row className="justify-content-center">
                     <Col md={8} lg={5}>
-                        <Card className="border-0 shadow-lg rounded-4 overflow-hidden">
-                            <div className="bg-primary p-4 text-center text-white">
-                                <LogIn size={48} className="mb-2" />
-                                <h2 className="fw-bold mb-0">Welcome Back</h2>
-                                <p className="opacity-75 mb-0">Login to manage your orders and shops</p>
+                        <Card className="ls-surface overflow-hidden">
+                            <div className="p-4 text-white" style={{ backgroundColor: 'var(--ls-forest)' }}>
+                                <div className="d-flex align-items-center gap-2 mb-1">
+                                    <LogIn size={22} />
+                                    <h1 className="h4 fw-bold text-white mb-0">Sign in to LocalShop</h1>
+                                </div>
+                                <p className="small mb-0 opacity-75">
+                                    Access your saved wishlist, cart, orders, or merchant storefront
+                                </p>
                             </div>
-                            <Card.Body className="p-4 p-lg-5">
-                                {error && <Alert variant="danger" className="rounded-3">{error}</Alert>}
+
+                            <Card.Body className="p-4">
+                                {error && <Alert variant="danger" className="rounded-3 small">{error}</Alert>}
 
                                 <Form onSubmit={handleSubmit}>
-                                    <Form.Group className="mb-4" controlId="formBasicEmail">
-                                        <Form.Label className="fw-bold small text-uppercase text-muted">Email Address</Form.Label>
+                                    <Form.Group className="mb-3" controlId="loginEmail">
+                                        <Form.Label className="small fw-semibold">Email address</Form.Label>
                                         <div className="position-relative">
-                                            <Mail size={18} className="position-absolute top-50 start-0 translate-middle-y ms-3 text-muted" />
+                                            <Mail size={16} className="position-absolute top-50 start-0 translate-middle-y ms-3 text-muted" />
                                             <Form.Control
                                                 type="email"
                                                 placeholder="name@example.com"
-                                                className="ps-5 py-3 rounded-3 shadow-none border-0 bg-light"
+                                                className="ps-5"
                                                 value={email}
                                                 onChange={(e) => setEmail(e.target.value)}
+                                                autoComplete="email"
                                                 required
                                             />
                                         </div>
                                     </Form.Group>
 
-                                    <Form.Group className="mb-4" controlId="formBasicPassword">
-                                        <Form.Label className="fw-bold small text-uppercase text-muted">Password</Form.Label>
+                                    <Form.Group className="mb-4" controlId="loginPassword">
+                                        <Form.Label className="small fw-semibold">Password</Form.Label>
                                         <div className="position-relative">
-                                            <Lock size={18} className="position-absolute top-50 start-0 translate-middle-y ms-3 text-muted" />
+                                            <Lock size={16} className="position-absolute top-50 start-0 translate-middle-y ms-3 text-muted" />
                                             <Form.Control
-                                                type={showPassword ? "text" : "password"}
+                                                type={showPassword ? 'text' : 'password'}
                                                 placeholder="Enter your password"
-                                                className="ps-5 pe-5 py-3 rounded-3 shadow-none border-0 bg-light"
+                                                className="ps-5 pe-5"
                                                 value={password}
                                                 onChange={(e) => setPassword(e.target.value)}
+                                                autoComplete="current-password"
                                                 required
                                             />
-                                            <div
-                                                className="position-absolute top-50 end-0 translate-middle-y me-3 cursor-pointer text-muted"
+                                            <button
+                                                type="button"
                                                 onClick={() => setShowPassword(!showPassword)}
+                                                aria-label={showPassword ? 'Hide password' : 'Show password'}
+                                                className="btn btn-link p-1 position-absolute top-50 end-0 translate-middle-y me-2 text-muted"
+                                                style={{ minHeight: 'auto' }}
                                             >
-                                                {showPassword ? <EyeOff size={20} /> : <Eye size={20} />}
-                                            </div>
+                                                {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
+                                            </button>
                                         </div>
                                     </Form.Group>
 
-                                    <Button
-                                        variant="primary"
-                                        type="submit"
-                                        className="w-100 py-3 rounded-3 fw-bold shadow-sm mb-4"
-                                        disabled={loading}
-                                    >
-                                        {loading ? <Spinner animation="border" size="sm" /> : 'Log In'}
+                                    <Button variant="primary" type="submit" className="w-100 mb-3" disabled={loading}>
+                                        {loading ? <Spinner animation="border" size="sm" /> : 'Sign In'}
                                     </Button>
 
-                                    <div className="text-center mb-4 position-relative">
-                                        <hr className="text-muted opacity-25" />
-                                        <span className="position-absolute top-50 start-50 translate-middle bg-white px-3 text-muted small">OR</span>
+                                    <div className="text-center my-3 position-relative">
+                                        <hr className="opacity-25" />
+                                        <span className="position-absolute top-50 start-50 translate-middle bg-white px-3 text-muted small">
+                                            OR
+                                        </span>
                                     </div>
 
                                     <Button
-                                        variant="outline-dark"
+                                        variant="outline-secondary"
+                                        type="button"
                                         onClick={handleGoogleLogin}
-                                        className="w-100 py-3 rounded-3 fw-bold d-flex align-items-center justify-content-center gap-2 mb-4 shadow-none"
+                                        className="w-100 mb-3"
                                         disabled={loading}
                                     >
-                                        <Chrome size={20} />
                                         Continue with Google
                                     </Button>
                                 </Form>
 
-                                <p className="text-center text-muted mb-0">
-                                    Don't have an account? <Link to="/signup" className="text-primary fw-bold text-decoration-none">Create Account</Link>
+                                <p className="text-center small mb-0" style={{ color: 'var(--ls-text-muted)' }}>
+                                    New to LocalShop?{' '}
+                                    <Link to="/signup" className="fw-semibold text-decoration-none">
+                                        Create an account
+                                    </Link>
                                 </p>
                             </Card.Body>
                         </Card>
